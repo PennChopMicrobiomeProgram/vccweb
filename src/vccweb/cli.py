@@ -16,4 +16,4 @@ def main(argv=None):
         data = SampleData.from_csv(f)
 
     app = create_app(data, args.password)
-    app.run(debug=True)
+    app.run(debug=True, host="0.0.0.0")

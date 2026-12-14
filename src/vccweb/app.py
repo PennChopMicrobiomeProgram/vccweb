@@ -1,4 +1,6 @@
+import os
 import uuid
+from vccweb.sampledata import SampleData
 from flask import (
     Blueprint,
     current_app,
@@ -13,11 +15,13 @@ from flask import (
 
 vcc = Blueprint("vcc", __name__)
 
+database_uri = os.getenv("DATABASE_URL", "/var/www/flask-production/vccweb-main/data/samples.csv")
 
 @vcc.before_request
 def require_login():
     # If already authenticated, continue
     if session.get("authenticated"):
+        print("I am authentic!")
         return
 
     # Endpoint unknown for static files and bad requests
@@ -43,8 +47,10 @@ def login():
     next_url = request.args.get("next") or url_for("vcc.samples")
 
     if request.method == "POST":
+        print(request.form.get("password"))
         if request.form.get("password") == current_app.config["SHARED_PASSWORD"]:
             session["authenticated"] = True
+            print("Next URL printout:", next_url)
             return redirect(next_url)
         error = "Incorrect password"
 
@@ -77,5 +83,13 @@ def create_app(input_data, shared_password):
     app.config["DATA"] = input_data
 
     app.register_blueprint(vcc)
+
+    return app
+
+def init_app(input_fp, shared_password):
+    with open(input_fp) as f:
+        data = SampleData.from_csv(f)
+    
+    app = create_app(data, shared_password)
 
     return app
